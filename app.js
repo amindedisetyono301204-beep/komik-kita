@@ -21,3 +21,6 @@ document.querySelector('.search-toggle').addEventListener('click',()=>{const old
 document.querySelector('#show-all').addEventListener('click',()=>{document.querySelector('[data-filter="Semua"]').click()});
 document.querySelector('#newsletter-form').addEventListener('submit',e=>{e.preventDefault();notify('Form demo — hubungkan ke layanan newsletter untuk mengaktifkan pendaftaran.');e.target.reset()});
 document.querySelector('.catalog-search')?.addEventListener('focus',()=>{});
+
+
+document.querySelector('#update-list').innerHTML=comics.slice(0,5).map(c=>`<div class="update-row"><div class="mini-cover" style="--a:${c.a};--b:${c.b}">${c.icon}</div><div><div class="update-name">${esc(c.title)}</div><div class="update-sub">${c.type} · ${c.chapter}</div></div><div class="update-time">${c.time}</div></div>`).join('');
