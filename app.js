@@ -40,3 +40,101 @@ document.querySelector('.search-toggle').addEventListener('click',()=>{let input
 document.querySelector('#show-all').addEventListener('click',e=>{e.preventDefault();activeLibrary='all';activeFilter='Semua';activeGenre='Semua';genreSelect.value='Semua';document.querySelector('[data-filter="Semua"]').click()});
 document.querySelector('#newsletter-form').addEventListener('submit',e=>{e.preventDefault();notify('Form demo — hubungkan ke layanan newsletter untuk mengaktifkan pendaftaran.');e.target.reset()});
 document.querySelector('#update-list').innerHTML=comics.slice(0,5).map(c=>`<div class="update-row"><div class="mini-cover" style="--a:${c.a};--b:${c.b}">${c.icon}</div><div><div class="update-name">${esc(c.title)}</div><div class="update-sub">${c.type} · ${c.chapter}</div></div><div class="update-time">${c.time}</div></div>`).join('');
+const sampleStories={
+ 'Arsip Senja':['Di stasiun yang tak tercatat di peta, Raka menemukan tiket bertanggal esok hari.','“Kereta ini hanya berhenti untuk orang yang kehilangan sesuatu,” kata sang kondektur.','Saat peluit berbunyi, bayangan di jendela melambaikan tangan lebih dulu.'],
+ 'Hujan di Hari Minggu':['Mira selalu membawa payung cadangan, meski langit tampak cerah.','Satu payung tertinggal di halte. Di gagangnya tertulis: “Untuk siapa pun yang menunggu.”','Besoknya, seseorang datang membawa dua cangkir teh dan senyum kecil.'],
+ 'Raja Terakhir':['Gerbang batu terbuka. Mahkota tua itu memanggil nama Arka.','“Takhta ini bukan hadiah,” ujar penjaga. “Ini janji yang harus kau tepati.”','Arka mengangkat pedang. Di balik awan, naga pertama terbangun.'],
+ 'Surat untuk Bintang':['Di observatorium, Hana menemukan surat yang terselip di teleskop tua.','“Jika kau juga melihat bintang jatuh, buatlah satu permintaan untukku.”','Hana menatap langit malam, lalu mulai menulis balasannya.'],
+ 'Kota Tanpa Peta':['Jalan itu muncul hanya setelah tengah malam, di antara dua gedung lama.','Sebuah kompas menunjuk ke gang buntu—dan jarumnya terus berputar.','Nara membuka pintu kecil di dinding. Dari dalam terdengar namanya.'],
+ 'Koki dari Dunia Lain':['Portal terbuka tepat di atas panci sup yang sedang mendidih.','Seekor naga mungil jatuh ke meja dan meminta semangkuk kari.','“Masakanmu bisa menyelamatkan kerajaan,” katanya. “Tambah cabai sedikit.”'],
+ 'Frekuensi Hati':['Di sela statis radio kampus, Dira mendengar seseorang menyenandungkan lagu.','Ia membalas dengan tiga nada. Sinyal itu menjawab dengan melodi yang sama.','“Besok, jam yang sama,” bisik suara itu. Dira tersenyum.'],
+ 'Naga Kecil Penjaga':['Telur di kebun belakang retak dan seekor naga kecil mengintip keluar.','Ia menggigit sendok kayu, lalu bersin hingga daun-daun beterbangan.','Naga itu meringkuk di saku jaket. Petualangan mereka baru dimulai.']
+};
+function addReadButtons(root){
+ root.querySelectorAll('.comic-card').forEach(function(card){
+  if(card.querySelector('[data-read]'))return;
+  const title=card.querySelector('.comic-meta strong')?.textContent;
+  if(!title)return;
+  const button=document.createElement('button');
+  button.type='button';button.className='card-read-button';button.dataset.read=title;button.setAttribute('aria-label','Baca komik '+title);
+  button.textContent='Baca komik →';card.append(button);
+ });
+}
+const renderWithCards=render;
+render=function(){renderWithCards();addReadButtons(grid)};
+const renderPopularWithCards=renderPopular;
+renderPopular=function(){renderPopularWithCards();addReadButtons(document.querySelector('#popular-grid'))};
+addReadButtons(grid);addReadButtons(document.querySelector('#popular-grid'));
+const readerContent=document.querySelector('.reader-content');
+const readerPage=document.querySelector('.reader-page');
+const readerErrorBox=document.createElement('div');
+readerErrorBox.className='reader-error';readerErrorBox.setAttribute('role','alert');readerErrorBox.hidden=true;
+readerContent.prepend(readerErrorBox);
+const readerIntro=readerContent.querySelector('p');
+if(readerIntro)readerIntro.textContent='Contoh bab interaktif dengan naskah orisinal. Halaman komik berlisensi dapat ditambahkan oleh pemilik situs.';
+const oldNext=document.querySelector('.reader-next');
+const nextButton=oldNext.cloneNode(true);
+oldNext.replaceWith(nextButton);
+nextButton.textContent='Berikutnya →';
+const prevButton=document.createElement('button');
+prevButton.type='button';prevButton.className='reader-page-prev';prevButton.textContent='← Sebelumnya';
+const pageCounter=document.createElement('span');
+pageCounter.className='reader-page-counter';
+const readerControls=document.createElement('div');
+readerControls.className='reader-controls';
+readerControls.append(prevButton,pageCounter);
+readerPage.after(readerControls);
+let activeReaderTitle='',activeReaderPage=0;
+const baseOpenReader=openReader;
+function displayReaderPage(){
+ const pages=sampleStories[activeReaderTitle];
+ if(!pages||!pages[activeReaderPage])throw new Error('Halaman contoh tidak ditemukan.');
+ const chapter=comicByTitle(activeReaderTitle)?.chapter||'Bab 1';
+ readerPage.replaceChildren();
+ const sfx=document.createElement('span');sfx.textContent=['✳','…','✦'][activeReaderPage%3];
+ const text=document.createElement('b');text.textContent=pages[activeReaderPage];
+ const label=document.createElement('i');label.textContent=chapter+' · HALAMAN '+(activeReaderPage+1);
+ readerPage.append(sfx,text,label);
+ pageCounter.textContent=(activeReaderPage+1)+' / '+pages.length;
+ prevButton.disabled=activeReaderPage===0;
+ nextButton.textContent=activeReaderPage===pages.length-1?'Selesai membaca ✓':'Berikutnya →';
+}
+function showReaderFailure(error){
+ console.error('Kesalahan pembaca komik:',error);
+ readerErrorBox.hidden=false;
+ readerErrorBox.textContent='Halaman komik gagal dimuat. Tutup pembaca lalu coba buka lagi.';
+}
+openReader=function(title){
+ try{
+  activeReaderTitle=title;activeReaderPage=0;
+  readerErrorBox.hidden=true;readerErrorBox.textContent='';
+  baseOpenReader(title);
+  displayReaderPage();
+ }catch(error){showReaderFailure(error);notify('Ada kesalahan saat membuka komik.')}
+};
+prevButton.addEventListener('click',function(){
+ try{if(activeReaderPage>0){activeReaderPage--;displayReaderPage()}}catch(error){showReaderFailure(error)}
+});
+nextButton.addEventListener('click',function(){
+ try{
+  const pages=sampleStories[activeReaderTitle];
+  if(!pages)throw new Error('Konten bab tidak tersedia.');
+  if(activeReaderPage<pages.length-1){activeReaderPage++;displayReaderPage();return}
+  recordRead(activeReaderTitle,true);reader.close();notify('Bab selesai dan tersimpan di riwayat bacaan.');
+ }catch(error){showReaderFailure(error);notify('Ada kesalahan saat membuka halaman berikutnya.')}
+});
+document.addEventListener('click',function(event){
+ const button=event.target.closest('[data-read]');
+ if(button)openReader(button.dataset.read);
+});
+document.addEventListener('keydown',function(event){
+ if(!reader.open)return;
+ if(event.key==='ArrowRight')nextButton.click();
+ if(event.key==='ArrowLeft')prevButton.click();
+});
+window.addEventListener('error',function(event){
+ if(reader.open)showReaderFailure(event.error||event.message);
+});
+window.addEventListener('unhandledrejection',function(event){
+ if(reader.open)showReaderFailure(event.reason);
+});
